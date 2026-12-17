@@ -101,15 +101,5 @@ export const settings = defineAddonSettings([
             },
         },
     },
-    {
-        title: 'Приватность',
-        items: {
-            blurNameAvatar: {
-                type: SettingType.BOOLEAN,
-                name: 'Размыть имя и аватар',
-                description: 'Размывает имя пользователя и аватарку (удобно для скриншотов)',
-                default: false,
-            },
-        },
-    },
+
 ])

@@ -8,7 +8,6 @@ import { settings } from './settings'
 const STYLE_ID = 'ymcleanup-style'
 const VIBE_BANNER_STYLE_ID = 'ymcleanup-vibe-banner-style'
 const VERSION_STYLE_ID = 'ymcleanup-version-style'
-const BLUR_STYLE_ID = 'ymcleanup-blur-style'
 const BTN_ID = 'ymcleanup-vibe-btn'
 const SWIPER_HIDDEN_CLASS = 'ps-swiper-hidden-left'
 const STORAGE_KEY = 'ps_wheel_open'
@@ -113,15 +112,6 @@ function buildVersionCSS(s: ReturnType<typeof settings.store>): string {
     ${verticalCSS}
     opacity: ${opacity} !important;
 }`
-}
-
-// ── Размытие имени и аватара ───────────────────────────────────────────────────
-
-function buildBlurCSS(enable: boolean): string {
-    if (!enable) return ''
-    return `
-.UserProfile_userName__PTRuJ { filter: blur(7px) !important; }
-.UserID-Avatar-Image { filter: blur(7px) !important; clip-path: circle(50%) !important; }`
 }
 
 // ── Кнопка сворачивания навбара ────────────────────────────────────────────────
@@ -342,7 +332,6 @@ export default defineAddon({
             setStyle(STYLE_ID, buildMainCSS(s) + '\n' + buildVibeWheelCSS(s.hideVibeWheel))
             setStyle(VIBE_BANNER_STYLE_ID, buildVibeBannerCSS(s.hideVibeBanner))
             setStyle(VERSION_STYLE_ID, buildVersionCSS(s))
-            setStyle(BLUR_STYLE_ID, buildBlurCSS(s.blurNameAvatar))
             applyCollapseButton(s.hideCollapseButton)
 
             if (s.hideVibeWheel) {
@@ -411,7 +400,6 @@ export default defineAddon({
             removeStyle(STYLE_ID)
             removeStyle(VIBE_BANNER_STYLE_ID)
             removeStyle(VERSION_STYLE_ID)
-            removeStyle(BLUR_STYLE_ID)
             document.getElementById(BTN_ID)?.remove()
         }
     },
