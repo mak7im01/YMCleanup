@@ -1,6 +1,7 @@
 import { defineAddon } from '@pulsesync/addon-sdk'
 
 import addonConfig from '../addon.config.mjs'
+import { clearSavedNavbarState, NAVBAR_HIDDEN_ATTRIBUTE, startNavbarToggle } from './navbar-toggle'
 import { settings } from './settings'
 
 // ── Константы ──────────────────────────────────────────────────────────────────
@@ -12,6 +13,10 @@ const BTN_ID = 'ymcleanup-vibe-btn'
 const SWIPER_HIDDEN_CLASS = 'ps-swiper-hidden-left'
 const STORAGE_KEY = 'ps_wheel_open'
 const WHEEL_WIDTH = 320
+const VIBE_BUTTON_HEIGHT = 40
+const VIBE_BUTTON_BOTTOM = 16
+const VIBE_BUTTON_SPACING = 16
+const VIBE_PLAYER_BLOCK_SELECTOR = '[class*="VibePage_playerBlock"]'
 
 // ── Вспомогательные функции ────────────────────────────────────────────────────
 
@@ -31,7 +36,7 @@ function removeStyle(id: string): void {
 
 // ── Построение общего CSS-блока ────────────────────────────────────────────────
 
-function buildMainCSS(s: ReturnType<typeof settings.store>): string {
+function buildMainCSS(s: typeof settings.store): string {
     const rules: string[] = []
 
     // Кнопка настроек
@@ -84,7 +89,7 @@ function buildVibeBannerCSS(hide: boolean): string {
 
 // ── Версия ─────────────────────────────────────────────────────────────────────
 
-function buildVersionCSS(s: ReturnType<typeof settings.store>): string {
+function buildVersionCSS(s: typeof settings.store): string {
     if (s.hideVersion) {
         return `
 .MainPage_beta__y32vb,
@@ -166,11 +171,11 @@ function updateBtnPosition(): void {
     const avatar =
         document.querySelector<HTMLElement>('.NavbarDesktopUserWidget_userProfileContainer__ha3Tm') ||
         document.querySelector<HTMLElement>('[class*="NavbarDesktopUserWidget_userProfileContainer"]')
-    if (avatar) {
-        const rect = avatar.getBoundingClientRect()
-        const fromBottom = window.innerHeight - (rect.top + rect.height / 2) - 24
-        document.documentElement.style.setProperty('--ps-btn-bottom', fromBottom + 'px')
-    }
+    const rect = avatar?.getBoundingClientRect()
+    const fromBottom = rect?.height
+        ? Math.max(VIBE_BUTTON_BOTTOM, window.innerHeight - rect.top - (rect.height + VIBE_BUTTON_HEIGHT) / 2)
+        : VIBE_BUTTON_BOTTOM
+    document.documentElement.style.setProperty('--ps-btn-bottom', fromBottom + 'px')
 }
 
 function updateVibeLayout(): void {
@@ -182,12 +187,10 @@ function updateVibeLayout(): void {
         meta.style.marginLeft = WHEEL_WIDTH + 'px'
         meta.style.width = `calc(100% - ${WHEEL_WIDTH}px)`
         meta.style.maxWidth = `calc(100% - ${WHEEL_WIDTH}px)`
-        document.documentElement.style.setProperty('--ps-btn-offset', WHEEL_WIDTH / 2 + 'px')
     } else {
         meta.style.marginLeft = ''
         meta.style.width = ''
         meta.style.maxWidth = ''
-        document.documentElement.style.setProperty('--ps-btn-offset', '0px')
     }
 }
 
@@ -202,19 +205,15 @@ function initVibeWheel(): void {
 
     applyWheelState(swiper, loadWheelState())
 
-    if (document.getElementById(BTN_ID)) {
-        updateVibeLayout()
-        return
-    }
+    const meta = getMetaEl()
+    if (!meta || document.getElementById(BTN_ID)) return
 
     const btn = document.createElement('button')
     btn.id = BTN_ID
     btn.type = 'button'
-    btn.className =
-        'cpeagBA1_PblpJn8Xgtv iJVAJMgccD4vj4E4o068 zIMibMuH7wcqUoW7KH1B IlG7b1K0AD7E7AMx6F5p nHWc2sto1C6Gm0Dpw_l0 C_QGmfTz6UFX93vfPt6Z qU2apWBO1yyEK0lZ3lPO kc5CjvU5hT9KEj0iTt3C VibeSettings_toggleSettingsButton__j6fIU'
     btn.setAttribute('aria-label', 'Настроить Мою волну')
     btn.innerHTML =
-        '<span class="JjlbHZ4FaP9EAcR_1DxF"><svg class="J9wTKytjOWG73QMoN5WP elJfazUBui03YWZgHCbW l3tE1hAMmBj2aoPPwU08" focusable="false" aria-hidden="true"><use xlink:href="/icons/sprite.svg#filter_xxs"></use></svg><span class="_MWOVuZRvUQdXKTMcOPx tk7ahHRDYXJMMB879KUA _3_Mxw7Si7j2g4kWjlpR">Настроить</span></span>'
+        '<svg width="16" height="16" focusable="false" aria-hidden="true"><use href="/icons/sprite.svg#filter_xxs"></use></svg><span>Настроить</span>'
 
     btn.addEventListener('click', () => {
         const current = getWheelEl()
@@ -224,21 +223,8 @@ function initVibeWheel(): void {
         updateVibeLayout()
     })
 
-    const profileContainer =
-        document.querySelector<HTMLElement>('.NavbarDesktopUserWidget_userProfileContainer__ha3Tm') ||
-        document.querySelector<HTMLElement>('[class*="NavbarDesktopUserWidget_userProfileContainer"]')
-    if (profileContainer?.parentNode) {
-        profileContainer.parentNode.insertBefore(btn, profileContainer)
-    } else {
-        const anchor =
-            document.querySelector('[class*="VibePage_playerBlock"]') ||
-            document.querySelector('.VibePage_words__39Mii')
-        if (anchor?.parentNode) {
-            anchor.parentNode.insertBefore(btn, anchor.nextSibling)
-        } else {
-            getMetaEl()?.appendChild(btn)
-        }
-    }
+    const container = meta.querySelector(VIBE_PLAYER_BLOCK_SELECTOR) ?? meta
+    container.append(btn)
 }
 
 function buildVibeWheelCSS(hideWheel: boolean): string {
@@ -301,16 +287,48 @@ div:has(> .VibePage_meta__kWwRE) { display: flex !important; justify-content: ce
     text-align: center !important;
 }
 .SeparatedArtists_root_variant_breakWord__1sziE { text-align: center !important; justify-content: center !important; }
-#ymcleanup-vibe-btn {
+[class*="VibePage_meta"]:has(#${BTN_ID}) {
+    position: relative;
+    box-sizing: border-box;
+    padding-bottom: calc(var(--ps-btn-bottom, ${VIBE_BUTTON_BOTTOM}px) + ${VIBE_BUTTON_HEIGHT + VIBE_BUTTON_SPACING}px) !important;
+}
+${VIBE_PLAYER_BLOCK_SELECTOR}:has(> #${BTN_ID}) {
+    position: relative;
+}
+${VIBE_PLAYER_BLOCK_SELECTOR} > #${BTN_ID} {
+    top: calc(100% + ${VIBE_BUTTON_SPACING}px);
+    bottom: auto !important;
+}
+#${BTN_ID} {
     display: flex !important;
-    position: fixed !important;
-    bottom: var(--ps-btn-bottom, 16px) !important;
-    left: calc(51.5% + var(--ps-btn-offset, 0px)) !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: absolute !important;
+    bottom: var(--ps-btn-bottom, ${VIBE_BUTTON_BOTTOM}px) !important;
+    left: 50% !important;
     transform: translateX(-50%) !important;
+    box-sizing: border-box;
+    height: ${VIBE_BUTTON_HEIGHT}px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--ym-controls-color-secondary-default-enabled, #ffffff14);
+    color: var(--ym-controls-color-primary-text-enabled_variant, #e6e6e6);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
     cursor: pointer !important;
     z-index: 200 !important;
     margin: 0 !important;
-    transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#${BTN_ID}:hover {
+    background: var(--ym-controls-color-secondary-default-hovered, #ffffff1f);
+}
+#${BTN_ID}:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
 }`
 }
 
@@ -323,12 +341,21 @@ export default defineAddon({
 
     start(api) {
         let destroyed = false
+        let stopNavbarToggle: (() => void) | undefined
 
         // Текущие значения настроек
         let s = settings.store
 
         // Применить все стили разом
         function applyAll(): void {
+            if (s.enableNavbarToggle) {
+                stopNavbarToggle ??= startNavbarToggle()
+            } else {
+                stopNavbarToggle?.()
+                stopNavbarToggle = undefined
+                clearSavedNavbarState()
+            }
+
             setStyle(STYLE_ID, buildMainCSS(s) + '\n' + buildVibeWheelCSS(s.hideVibeWheel))
             setStyle(VIBE_BANNER_STYLE_ID, buildVibeBannerCSS(s.hideVibeBanner))
             setStyle(VERSION_STYLE_ID, buildVersionCSS(s))
@@ -379,7 +406,7 @@ export default defineAddon({
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ['style', 'class'],
+            attributeFilter: ['style', 'class', NAVBAR_HIDDEN_ATTRIBUTE],
         })
 
         const onResize = (): void => {
@@ -394,6 +421,7 @@ export default defineAddon({
 
         return () => {
             destroyed = true
+            stopNavbarToggle?.()
             observer.disconnect()
             window.removeEventListener('resize', onResize)
             unsubSettings?.()

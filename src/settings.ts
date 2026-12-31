@@ -4,6 +4,12 @@ export const settings = defineAddonSettings([
     {
         title: 'Навбар',
         items: {
+            enableNavbarToggle: {
+                type: SettingType.BOOLEAN,
+                name: 'Кнопка скрытия навбара',
+                description: 'Добавляет в заголовок окна кнопку, которая скрывает и показывает боковое меню',
+                default: false,
+            },
             hideSettingsButton: {
                 type: SettingType.BOOLEAN,
                 name: 'Скрыть кнопку «Настройки»',
