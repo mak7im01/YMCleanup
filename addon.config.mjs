@@ -3,7 +3,7 @@ const addonConfig = {
     directoryName: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
     name: 'YMCleanup',
     description: 'Скрывает и настраивает элементы интерфейса Яндекс Музыки',
-    version: '1.0.1',
+    version: '1.0.2',
     author: ['dobryjigrok', 'dieugh'],
     type: 'web-addon',
     image: 'Assets/logo.png',
